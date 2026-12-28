@@ -1,0 +1,9 @@
+.git
+.agents
+status
+scripts
+dashboard.html
+plan.md
+node_modules
+*.test.js
+src/**/*.test.js

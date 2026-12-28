@@ -1,0 +1,14 @@
+{
+  "name": "matriraksha-copilot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MatriRaksha Copilot — live Gemini-powered maternal health triage and referral priority queue",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test src/lib/triage.test.js src/components/vitalsForm.test.js src/components/triageOutput.test.js src/components/referralQueue.test.js src/server.test.js"
+  }
+}
