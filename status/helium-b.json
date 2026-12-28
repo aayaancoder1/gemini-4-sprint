@@ -1,15 +1,20 @@
 {
   "agent_id": "helium-b",
   "model": "gemini-4-helium",
-  "task_id": "T2",
-  "phase": "implementing",
-  "research_notes": "No existing form components. Plain HTML form with native validation is enough per Ponytail rule 3 (standard library/platform does it) — no form library needed.",
-  "current_plan": "Single VitalsForm.jsx: BP, weight, gestational week, symptoms. Native required + pattern attributes for validation. No external form lib.",
-  "shipped": [],
-  "skipped": [],
-  "self_test_result": "not_applicable",
+  "task_id": "T4",
+  "phase": "verified",
+  "research_notes": "Read src/lib/risk_thresholds.js to align with live Gemini triage schema and src/components/VitalsForm.js + validateVitals.js from T2. No ReferralQueue.js exists yet. Will build a zero-dependency plain HTML/JS ESM ranking view combining validated vitals with runtime Gemini triage results.",
+  "current_plan": "1. Create src/components/ReferralQueue.js with zero dependencies (Ponytail rung 3: plain HTML/JS ESM matching VitalsForm.js).\n2. Implement rankReferrals(entries) sorting by severity rank derived from VALID_RISK_FLAGS (CRITICAL > HIGH > MODERATE > LOW), then urgency_score descending, then submitted_at timestamp ascending (oldest first) for deterministic tie-breaking, skipping/handling empty or malformed entries safely.\n3. Implement renderReferralQueueMarkup(entries) and mountReferralQueue(container, { entries, onStatusChange }) with empty state, priority badges, vitals summary (bp, weight, gestational, symptom), referral status/action controls, and full HTML escaping for XSS safety.\n4. Avoid any hardcoded triage/risk_flag/triage_result/recommendation string assignments; all triage data comes from runtime Gemini results passed in.\n5. Add src/components/referralQueue.test.js using node:test covering sorting, tie-breaking, empty/malformed inputs, vitals summary rendering, status controls, and XSS escaping.",
+  "shipped": [
+    "src/components/ReferralQueue.js",
+    "src/components/referralQueue.test.js"
+  ],
+  "skipped": [
+    "Server-side persistence, live polling, and facility routing filters deferred with shortcut: comment until post-MVP"
+  ],
+  "self_test_result": "pass",
   "blocker": null,
-  "last_updated": "2026-12-28T08:16:00Z",
+  "last_updated": "2026-12-28T14:14:00Z",
   "tokens_used": 3100,
   "cost_usd": 0.04
 }
