@@ -1,29 +1,23 @@
 {
   "agent_id": "neon-orchestrator",
   "model": "gemini-4-neon",
-  "task_id": "ALL",
-  "phase": "verified",
-  "research_notes": "T5 full verification pass by hydrogen-verifier passed clean: scripts/verify.sh exit 0 (checks 1-4 PASS, check 5 SKIP for T6) and 38/38 unit tests passing across T1-T4.",
-  "current_plan": "T1-T5 are all verified and committed in task order. Ready for T6: Cloud Run HTTP server + /health endpoint, Dockerfile/service.yaml, and live Cloud Run deploy + public URL check.",
+  "task_id": "T6",
+  "phase": "blocked",
+  "research_notes": "T6 HTTP server (src/server.js), /health & /healthz endpoints, Dockerfile, .dockerignore, and service.yaml passed Hydrogen verification (scripts/verify.sh 5/5 PASS, 44/44 tests passing). Checked local environment for live Cloud Run deploy: gcloud CLI is not installed and GEMINI_API_KEY is not set.",
+  "current_plan": "Committed T6 server/Dockerfile and Cloud Run deploy config separately. Escalated live Cloud Run deploy to human: install/authenticate gcloud CLI and supply GEMINI_API_KEY (or Secret Manager secret) to run gcloud run deploy and capture the public URL.",
   "shipped": [
-    "src/lib/risk_thresholds.js",
-    "src/lib/gemini_client.js",
-    "src/lib/triage.test.js",
-    "src/components/validateVitals.js",
-    "src/components/VitalsForm.js",
-    "src/components/vitalsForm.test.js",
-    "src/components/TriageOutput.js",
-    "src/components/triageOutput.test.js",
-    "src/components/ReferralQueue.js",
-    "src/components/referralQueue.test.js"
+    "package.json",
+    "src/server.js",
+    "src/server.test.js",
+    "Dockerfile",
+    ".dockerignore",
+    "service.yaml"
   ],
-  "skipped": [
-    "Cloud Run /health endpoint and deploy config belong to T6"
-  ],
+  "skipped": [],
   "self_test_result": "pass",
-  "blocker": null,
-  "needs_human": false,
-  "last_updated": "2026-12-28T14:18:00+05:30",
+  "blocker": "Live Cloud Run deploy requires gcloud CLI (not installed on this host) and GEMINI_API_KEY (not set in env); cannot mark plan complete until public Cloud Run URL is live.",
+  "needs_human": true,
+  "last_updated": "2026-12-28T14:23:00+05:30",
   "tokens_used": 0,
   "cost_usd": 0.0
 }

@@ -1,20 +1,21 @@
 {
   "agent_id": "helium-a",
   "model": "gemini-4-helium",
-  "task_id": "T3",
+  "task_id": "T6",
   "phase": "verified",
-  "research_notes": "Read src/components/VitalsForm.js (zero-dep plain HTML/JS ESM returning {bp, weight, gestational, symptom}) and verified T1 outputs in src/lib/gemini_client.js (triagePatient expects {bp, weight_kg, gestational_week, symptoms}). No TriageOutput component or test exists yet; a small adapter is needed to bridge VitalsForm output to triagePatient.",
-  "current_plan": "1. Create src/components/TriageOutput.js (zero-dep plain HTML/JS ESM matching VitalsForm.js style): escapeHtml(), normalizeVitalsForTriage(), renderTriageOutputMarkup(state) for idle/loading/error/result states (risk_flag badge, urgency_score, explanation, recommended_action, triggered_guidelines, evaluated_at), and createTriageController() / mountTriageOutput() wiring validated vitals directly to triagePatient().\n2. Ensure zero hardcoded triage/risk/recommendation strings anywhere in TriageOutput.js.\n3. Create src/components/triageOutput.test.js using node:test covering idle/loading/error/result rendering, risk flag badge classes, XSS escaping, vitals field adaptation, and live triagePatient wiring/error propagation.\n4. Run node --test src/components/triageOutput.test.js and update status/helium-a.json to implemented.",
+  "research_notes": "Verified exports across T1-T4: triagePatient (src/lib/gemini_client.js), validateVitals (src/components/validateVitals.js), renderVitalsFormMarkup (src/components/VitalsForm.js), normalizeVitalsForTriage/renderTriageOutputMarkup (src/components/TriageOutput.js), and rankReferrals/renderReferralQueueMarkup/VALID_REFERRAL_STATUSES (src/components/ReferralQueue.js). No package.json or src/server.js exists yet.",
+  "current_plan": "1. Create package.json (type: module, zero dependencies, start/test scripts).\n2. Create src/server.js using built-in node:http exporting createAppServer({ triageFn, initialReferrals }) with GET /health, GET /healthz, GET /, POST /api/triage, GET /api/referrals, and PATCH /api/referrals/:id; start listening on 0.0.0.0:PORT (default 8080) when invoked directly.\n3. Ensure zero hardcoded risk_flag/triage_result/recommendation strings in src/server.js.\n4. Create src/server.test.js covering all routes, validation errors, missing GEMINI_API_KEY propagation, and referral queue updates; run all 5 test files.",
   "shipped": [
-    "src/components/TriageOutput.js",
-    "src/components/triageOutput.test.js"
+    "package.json",
+    "src/server.js",
+    "src/server.test.js"
   ],
   "skipped": [
-    "CSS stylesheet, print/export view, and i18n — shortcut: deferred until after MVP deploy"
+    "persistent database for referral queue — shortcut: in-memory array for MVP/sprint scale; replace with Firestore/Postgres post-MVP"
   ],
   "self_test_result": "pass",
   "blocker": null,
-  "last_updated": "2026-12-28T08:43:35Z",
+  "last_updated": "2026-12-28T08:52:00Z",
   "tokens_used": 0,
   "cost_usd": 0.0
 }
