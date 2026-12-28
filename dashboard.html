@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Control — MatriRaksha Copilot</title>
+<style>
+:root{
+  --bg:#0d1210; --panel:#141a17; --line:#24302b; --text:#e4e9e5; --dim:#8a9690;
+  --neon:#6ee7b7; --helium:#7dd3fc; --hydrogen:#fca5a5; --warn:#fbbf24; --ok:#4ade80;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:"JetBrains Mono","SF Mono",ui-monospace,monospace;
+  padding:28px; font-size:14px;
+}
+h1{font-size:19px; font-weight:600; margin:0 0 4px 0; letter-spacing:-0.01em;}
+.subtitle{color:var(--dim); font-size:13px; margin:0 0 26px 0;}
+.graph{
+  display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px;
+  font-size:12px; color:var(--dim);
+}
+.task-chip{
+  border:1px solid var(--line); border-radius:4px; padding:4px 10px;
+  display:flex; align-items:center; gap:6px;
+}
+.dot{width:7px; height:7px; border-radius:50%; display:inline-block;}
+.dot.verified{background:var(--ok);}
+.dot.implemented{background:var(--helium);}
+.dot.blocked{background:var(--hydrogen); box-shadow:0 0 0 3px rgba(252,165,165,0.15);}
+.dot.pending{background:var(--line);}
+
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px;}
+.card{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:16px 18px; position:relative; overflow:hidden;
+}
+.card::before{
+  content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+}
+.card.neon::before{background:var(--neon);}
+.card.helium::before{background:var(--helium);}
+.card.hydrogen::before{background:var(--hydrogen);}
+
+.card-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;}
+.agent-id{font-weight:600; font-size:14px;}
+.model-tag{font-size:11px; color:var(--dim);}
+.phase{
+  display:inline-block; font-size:11px; padding:2px 8px; border-radius:3px;
+  border:1px solid var(--line); margin-bottom:12px;
+}
+.phase.verified{color:var(--ok); border-color:var(--ok);}
+.phase.implemented{color:var(--helium); border-color:var(--helium);}
+.phase.blocked{color:var(--hydrogen); border-color:var(--hydrogen); background:rgba(252,165,165,0.06);}
+.phase.implementing,.phase.planning,.phase.research{color:var(--warn); border-color:var(--warn);}
+
+.field{margin-bottom:10px;}
+.field-label{font-size:10px; text-transform:lowercase; color:var(--dim); letter-spacing:0.02em; margin-bottom:3px;}
+.field-value{font-size:12.5px; line-height:1.5;}
+.field-value.blocker{color:var(--hydrogen);}
+.field-value ul{margin:2px 0 0 0; padding-left:16px;}
+.field-value li{margin-bottom:2px;}
+
+.meta-row{
+  display:flex; justify-content:space-between; font-size:11px; color:var(--dim);
+  border-top:1px solid var(--line); padding-top:10px; margin-top:12px;
+}
+
+.footer-bar{
+  margin-top:26px; padding-top:16px; border-top:1px solid var(--line);
+  display:flex; justify-content:space-between; font-size:12px; color:var(--dim);
+}
+#last-poll{color:var(--dim);}
+.empty{
+  grid-column:1/-1; text-align:center; padding:40px; color:var(--dim);
+  border:1px dashed var(--line); border-radius:6px;
+}
+</style>
+</head>
+<body>
+
+<h1>MatriRaksha Copilot — build control</h1>
+<p class="subtitle">Neon orchestrates · Helium builds in parallel · Hydrogen verifies — nothing ships without a clean gate</p>
+
+<div class="graph" id="task-graph"></div>
+<div class="grid" id="cards"></div>
+
+<div class="footer-bar">
+  <span id="poll-status">polling status/*.json every 3s</span>
+  <span id="last-poll">—</span>
+</div>
+
+<script>
+const STATUS_FILES = [
+  "status/neon-orchestrator.json",
+  "status/helium-a.json",
+  "status/helium-b.json",
+  "status/hydrogen-verifier.json"
+];
+
+const MODEL_CLASS = {
+  "gemini-4-neon": "neon",
+  "gemini-4-helium": "helium",
+  "gemini-4-hydrogen": "hydrogen"
+};
+
+const TASKS = ["T1","T2","T3","T4","T5","T6"];
+
+function phaseRank(p){
+  return {blocked:-1, pending:0, research:1, planning:2, implementing:3, implemented:4, verified:5}[p] ?? 0;
+}
+
+function renderGraph(states){
+  const taskPhase = {};
+  states.forEach(s => {
+    if (s.task_id && s.task_id !== "ALL") taskPhase[s.task_id] = s.phase;
+  });
+  const html = TASKS.map(t => {
+    const phase = taskPhase[t] || "pending";
+    const dotClass = phase === "blocked" ? "blocked" : phase === "verified" ? "verified"
+      : phase === "pending" ? "pending" : "implemented";
+    return `<div class="task-chip"><span class="dot ${dotClass}"></span>${t} · ${phase}</div>`;
+  }).join("");
+  document.getElementById("task-graph").innerHTML = html;
+}
+
+function esc(s){
+  if (s === null || s === undefined) return "";
+  const d = document.createElement("div");
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+
+function renderList(arr){
+  if (!arr || arr.length === 0) return '<span style="color:var(--dim)">none</span>';
+  return '<ul>' + arr.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+}
+
+function renderCard(s){
+  const cls = MODEL_CLASS[s.model] || "";
+  const phaseCls = s.phase || "pending";
+  return `
+  <div class="card ${cls}">
+    <div class="card-head">
+      <span class="agent-id">${esc(s.agent_id)}</span>
+      <span class="model-tag">${esc(s.model)}</span>
+    </div>
+    <div class="phase ${phaseCls}">${esc(s.task_id)} · ${esc(s.phase)}</div>
+
+    ${s.research_notes ? `<div class="field"><div class="field-label">research</div><div class="field-value">${esc(s.research_notes)}</div></div>` : ""}
+    ${s.current_plan ? `<div class="field"><div class="field-label">plan</div><div class="field-value">${esc(s.current_plan)}</div></div>` : ""}
+    <div class="field"><div class="field-label">shipped</div><div class="field-value">${renderList(s.shipped)}</div></div>
+    ${s.skipped && s.skipped.length ? `<div class="field"><div class="field-label">skipped</div><div class="field-value">${renderList(s.skipped)}</div></div>` : ""}
+    ${s.blocker ? `<div class="field"><div class="field-label">blocker</div><div class="field-value blocker">${esc(s.blocker)}</div></div>` : ""}
+
+    <div class="meta-row">
+      <span>self-test: ${esc(s.self_test_result)}</span>
+      <span>${esc(s.tokens_used)} tok · $${Number(s.cost_usd||0).toFixed(2)}</span>
+    </div>
+  </div>`;
+}
+
+async function poll(){
+  const results = [];
+  for (const f of STATUS_FILES){
+    try{
+      const res = await fetch(f + "?_=" + Date.now());
+      if (res.ok) results.push(await res.json());
+    } catch(e){ /* file not there yet — skip quietly */ }
+  }
+  const cardsEl = document.getElementById("cards");
+  if (results.length === 0){
+    cardsEl.innerHTML = '<div class="empty">No status files found yet. Agents write here once the build starts.</div>';
+  } else {
+    cardsEl.innerHTML = results.map(renderCard).join("");
+  }
+  renderGraph(results);
+  document.getElementById("last-poll").textContent = "last updated " + new Date().toLocaleTimeString();
+}
+
+poll();
+setInterval(poll, 3000);
+</script>
+</body>
+</html>

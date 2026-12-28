@@ -1,0 +1,16 @@
+{
+  "_comment": "Every agent writes its own status/<agent-id>.json in exactly this shape. The dashboard polls these files only — it runs no agent logic.",
+  "agent_id": "helium-a",
+  "model": "gemini-4-helium",
+  "task_id": "T1",
+  "phase": "research | planning | implementing | implemented | verified | blocked",
+  "research_notes": "what exists already, what's missing — 2-3 lines",
+  "current_plan": "3-6 lines, written before implementation starts",
+  "shipped": ["list of files/things actually produced"],
+  "skipped": ["anything deliberately deferred, with why"],
+  "self_test_result": "pass | fail | not_applicable",
+  "blocker": "null, or a one-line reason if phase=blocked",
+  "last_updated": "ISO 8601 timestamp",
+  "tokens_used": 0,
+  "cost_usd": 0.0
+}
