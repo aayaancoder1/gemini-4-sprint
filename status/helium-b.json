@@ -1,20 +1,21 @@
 {
   "agent_id": "helium-b",
   "model": "gemini-4-helium",
-  "task_id": "T4",
+  "task_id": "T8",
   "phase": "verified",
-  "research_notes": "Read src/lib/risk_thresholds.js to align with live Gemini triage schema and src/components/VitalsForm.js + validateVitals.js from T2. No ReferralQueue.js exists yet. Will build a zero-dependency plain HTML/JS ESM ranking view combining validated vitals with runtime Gemini triage results.",
-  "current_plan": "1. Create src/components/ReferralQueue.js with zero dependencies (Ponytail rung 3: plain HTML/JS ESM matching VitalsForm.js).\n2. Implement rankReferrals(entries) sorting by severity rank derived from VALID_RISK_FLAGS (CRITICAL > HIGH > MODERATE > LOW), then urgency_score descending, then submitted_at timestamp ascending (oldest first) for deterministic tie-breaking, skipping/handling empty or malformed entries safely.\n3. Implement renderReferralQueueMarkup(entries) and mountReferralQueue(container, { entries, onStatusChange }) with empty state, priority badges, vitals summary (bp, weight, gestational, symptom), referral status/action controls, and full HTML escaping for XSS safety.\n4. Avoid any hardcoded triage/risk_flag/triage_result/recommendation string assignments; all triage data comes from runtime Gemini results passed in.\n5. Add src/components/referralQueue.test.js using node:test covering sorting, tie-breaking, empty/malformed inputs, vitals summary rendering, status controls, and XSS escaping.",
+  "research_notes": "No src/auth/ directory exists yet. Checked assignment contract: zero external dependencies using Node built-in node:crypto ESM for HMAC-SHA256 signed cookies, passwordless users-table dropdown login with explicit shortcut: comment, role-based authorizeRequest (asha, doctor, district_head), and zero plaintext passwords or hardcoded triage strings.",
+  "current_plan": "1. Create src/auth/session.js using Node built-in node:crypto with explicit shortcut: comment (passwordless role switcher, not production auth). Export VALID_ROLES, SESSION_COOKIE_NAME, ROLE_HOME_PATH, getSessionSecret, signSessionToken, verifySessionToken (timingSafeEqual), parseCookies, createSessionCookie (HttpOnly; SameSite=Lax; Path=/), clearSessionCookie, getSessionFromRequest, and authorizeRequest (401/403/ok).\n2. Create src/auth/loginView.js exporting renderLoginPage({ users, error, currentSession }) with <select name=\"user_id\" required> dropdown, zero password fields, HTML escaping, current session indicator/logout option, and clear minimal-auth notice.\n3. Create src/auth/auth.test.js using node:test covering token roundtrip, tamper/expiry/invalid-role rejection, cookie parsing & attributes, authorizeRequest 401/403/ok paths, and login HTML dropdown + XSS escaping.\n4. Run node --test src/auth/auth.test.js and verify zero hardcoded triage strings or plaintext passwords.",
   "shipped": [
-    "src/components/ReferralQueue.js",
-    "src/components/referralQueue.test.js"
+    "src/auth/session.js",
+    "src/auth/loginView.js",
+    "src/auth/auth.test.js"
   ],
   "skipped": [
-    "Server-side persistence, live polling, and facility routing filters deferred with shortcut: comment until post-MVP"
+    "OAuth, passwords, MFA, and server-side session revocation deferred with explicit shortcut: comment (minimal sprint role switcher, not production auth)"
   ],
   "self_test_result": "pass",
   "blocker": null,
-  "last_updated": "2026-12-28T14:14:00Z",
+  "last_updated": "2026-12-29T12:39:00Z",
   "tokens_used": 3100,
   "cost_usd": 0.04
 }

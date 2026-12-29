@@ -46,6 +46,20 @@ else
   echo "SKIP: health check not yet required (only gates T6 deploy step)"
 fi
 
+echo "== 6. No plaintext passwords in src/ =="
+if grep -rniE --exclude="*.test.js" "(password\s*=\s*['\"]|type\s*=\s*['\"]password['\"])" src/ 2>/dev/null || grep -rniE "\bpassword\b\s+(TEXT|VARCHAR|CHAR)" src/db/schema.sql 2>/dev/null; then
+  say_fail "plaintext password or password input/column found in src/"
+else
+  say_pass "no plaintext passwords or password columns/inputs in src/"
+fi
+
+echo "== 7. Live role-gating and Postgres visit PATCH persistence =="
+if node scripts/verify_t10.mjs; then
+  say_pass "live role-gating and Postgres visit PATCH persistence verified"
+else
+  say_fail "live role-gating or Postgres visit PATCH persistence check failed"
+fi
+
 echo ""
 if [ "$FAIL" -eq 1 ]; then
   echo "=== VERIFY: BLOCKED — fix failures above before this task can be marked verified ==="

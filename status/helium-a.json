@@ -1,21 +1,24 @@
 {
   "agent_id": "helium-a",
   "model": "gemini-4-helium",
-  "task_id": "T6",
+  "task_id": "T9",
   "phase": "verified",
-  "research_notes": "Verified exports across T1-T4: triagePatient (src/lib/gemini_client.js), validateVitals (src/components/validateVitals.js), renderVitalsFormMarkup (src/components/VitalsForm.js), normalizeVitalsForTriage/renderTriageOutputMarkup (src/components/TriageOutput.js), and rankReferrals/renderReferralQueueMarkup/VALID_REFERRAL_STATUSES (src/components/ReferralQueue.js). No package.json or src/server.js exists yet.",
-  "current_plan": "1. Create package.json (type: module, zero dependencies, start/test scripts).\n2. Create src/server.js using built-in node:http exporting createAppServer({ triageFn, initialReferrals }) with GET /health, GET /healthz, GET /, POST /api/triage, GET /api/referrals, and PATCH /api/referrals/:id; start listening on 0.0.0.0:PORT (default 8080) when invoked directly.\n3. Ensure zero hardcoded risk_flag/triage_result/recommendation strings in src/server.js.\n4. Create src/server.test.js covering all routes, validation errors, missing GEMINI_API_KEY propagation, and referral queue updates; run all 5 test files.",
+  "research_notes": "Read src/components/ReferralQueue.js (rankReferrals supports severity/urgency_score/timestamp/id sort; needs riskFlags filtering + MEDIUM/MODERATE alias + sortBy:'urgency' + triage_result fallback), src/auth/session.js (exports authorizeRequest, createSessionCookie, clearSessionCookie, ROLE_HOME_PATH), and src/db/repository.js. src/lib/risk_thresholds.js and src/lib/gemini_client.js remain untouched.",
+  "current_plan": "1. Extend src/components/ReferralQueue.js rankReferrals(entries, { riskFlags, sortBy }): normalize entry.triage ?? entry.triage_result, alias MEDIUM<->MODERATE, support sortBy='urgency' (default 'severity' backwards-compatible), and add unit tests in referralQueue.test.js.\n2. Create src/views/roleViews.js with XSS-escaped server-rendered HTML: renderForbiddenView, renderAshaView (own patients + visit toggle + VitalsForm/TriageOutput), renderDoctorView (HIGH/MODERATE/MEDIUM/CRITICAL sorted by urgency desc, excludes LOW), and renderDistrictView (aggregates + full ranked list).\n3. Wire /login, /logout, /asha, /doctor, /district, PATCH /api/visits/:patientId, and DB-backed POST /api/triage into src/server.js (preserving backwards-compatibility with in-memory server.test.js when repository is null).\n4. Add src/views/roleViews.test.js, update package.json test script to run all 8 test files, run npm test, and update status/helium-a.json to implemented.",
   "shipped": [
-    "package.json",
+    "src/components/ReferralQueue.js",
+    "src/components/referralQueue.test.js",
+    "src/views/roleViews.js",
+    "src/views/roleViews.test.js",
     "src/server.js",
-    "src/server.test.js"
+    "package.json"
   ],
   "skipped": [
-    "persistent database for referral queue — shortcut: in-memory array for MVP/sprint scale; replace with Firestore/Postgres post-MVP"
+    "client-side SPA router and CSS build pipeline — shortcut: server-rendered HTML views with tiny inline fetch scripts (Ponytail rung 3)"
   ],
   "self_test_result": "pass",
   "blocker": null,
-  "last_updated": "2026-12-28T08:52:00Z",
+  "last_updated": "2026-12-29T07:14:30Z",
   "tokens_used": 0,
   "cost_usd": 0.0
 }
