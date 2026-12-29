@@ -72,6 +72,29 @@ describe('rankReferrals', () => {
     assert.deepEqual(rankReferrals(undefined), []);
     assert.deepEqual(rankReferrals({}), []);
   });
+
+  it('filters by riskFlags with MEDIUM/MODERATE aliasing and supports triage_result rows', () => {
+    const rows = [
+      { id: 'r-low', vitals: { bp: '115/75' }, triage_result: { risk_flag: 'LOW', urgency_score: 2 } },
+      { id: 'r-mod', vitals: { bp: '132/84' }, triage_result: { risk_flag: 'MODERATE', urgency_score: 5 } },
+      { id: 'r-med', vitals: { bp: '130/82' }, triage_result: { risk_flag: 'MEDIUM', urgency_score: 6 } },
+      { id: 'r-high', vitals: { bp: '146/94' }, triage_result: { risk_flag: 'HIGH', urgency_score: 8 } },
+    ];
+
+    const filtered = rankReferrals(rows, { riskFlags: ['HIGH', 'MEDIUM'] });
+    assert.deepEqual(filtered.map((e) => e.id), ['r-high', 'r-med', 'r-mod']);
+  });
+
+  it('supports sortBy: urgency sorting by urgency_score descending first', () => {
+    const entries = [
+      makeEntry({ id: 'crit-7', triage: { risk_flag: 'CRITICAL', urgency_score: 7 } }),
+      makeEntry({ id: 'high-9', triage: { risk_flag: 'HIGH', urgency_score: 9 } }),
+      makeEntry({ id: 'mod-7', triage: { risk_flag: 'MODERATE', urgency_score: 7 } }),
+    ];
+
+    const ranked = rankReferrals(entries, { sortBy: 'urgency' });
+    assert.deepEqual(ranked.map((e) => e.id), ['high-9', 'crit-7', 'mod-7']);
+  });
 });
 
 describe('renderReferralQueueMarkup', () => {

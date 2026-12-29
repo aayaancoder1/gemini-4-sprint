@@ -18,8 +18,17 @@ export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
 }
 
+function getTriageObject(entry) {
+  return entry?.triage ?? entry?.triage_result ?? null;
+}
+
+function normalizeRiskFlag(flag) {
+  const value = typeof flag === 'string' ? flag.trim().toUpperCase() : '';
+  return value === 'MEDIUM' ? 'MODERATE' : value;
+}
+
 function getSeverityRank(triage) {
-  const flag = typeof triage?.risk_flag === 'string' ? triage.risk_flag.trim().toUpperCase() : '';
+  const flag = normalizeRiskFlag(triage?.risk_flag);
   return VALID_RISK_FLAGS.indexOf(flag);
 }
 
@@ -29,30 +38,53 @@ function getUrgencyScore(triage) {
 }
 
 function getTimestampMs(entry) {
-  const raw = entry?.submitted_at ?? entry?.timestamp;
+  const raw = entry?.submitted_at ?? entry?.created_at ?? entry?.timestamp;
   if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
   const parsed = Date.parse(raw);
   return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
 }
 
 /**
- * Pure ranking function for referral queue entries.
- * Orders by: risk severity desc (from VALID_RISK_FLAGS), urgency_score desc,
- * submitted_at ascending (oldest waiting first), then id ascending.
+ * Pure ranking and filtering function for referral queue entries and DB patient rows.
+ * Supports options:
+ * - riskFlags: optional array of risk flags to include (e.g. ['HIGH', 'MEDIUM']; aliases MEDIUM <-> MODERATE)
+ * - sortBy: 'severity' (default: risk severity desc, urgency_score desc) or 'urgency' (urgency_score desc, severity desc)
+ * Tie-breakers: submitted_at/created_at ascending (oldest waiting first), then id ascending.
  */
-export function rankReferrals(entries) {
+export function rankReferrals(entries, options = {}) {
   if (!Array.isArray(entries)) return [];
 
-  const validEntries = entries.filter(
-    (entry) => entry && typeof entry === 'object' && entry.vitals && typeof entry.vitals === 'object'
-  );
+  const { riskFlags, sortBy = 'severity' } = options ?? {};
+  const allowedFlags = Array.isArray(riskFlags) && riskFlags.length > 0
+    ? new Set(riskFlags.map(normalizeRiskFlag).filter(Boolean))
+    : null;
+
+  const validEntries = entries.filter((entry) => {
+    if (!entry || typeof entry !== 'object' || !entry.vitals || typeof entry.vitals !== 'object') {
+      return false;
+    }
+    if (!allowedFlags) return true;
+    const flag = normalizeRiskFlag(getTriageObject(entry)?.risk_flag);
+    return allowedFlags.has(flag);
+  });
 
   return validEntries.slice().sort((a, b) => {
-    const severityDiff = getSeverityRank(b.triage) - getSeverityRank(a.triage);
-    if (severityDiff !== 0) return severityDiff;
+    const triageA = getTriageObject(a);
+    const triageB = getTriageObject(b);
 
-    const scoreDiff = getUrgencyScore(b.triage) - getUrgencyScore(a.triage);
-    if (scoreDiff !== 0) return scoreDiff;
+    if (sortBy === 'urgency') {
+      const scoreDiff = getUrgencyScore(triageB) - getUrgencyScore(triageA);
+      if (scoreDiff !== 0) return scoreDiff;
+
+      const severityDiff = getSeverityRank(triageB) - getSeverityRank(triageA);
+      if (severityDiff !== 0) return severityDiff;
+    } else {
+      const severityDiff = getSeverityRank(triageB) - getSeverityRank(triageA);
+      if (severityDiff !== 0) return severityDiff;
+
+      const scoreDiff = getUrgencyScore(triageB) - getUrgencyScore(triageA);
+      if (scoreDiff !== 0) return scoreDiff;
+    }
 
     const timeDiff = getTimestampMs(a) - getTimestampMs(b);
     if (timeDiff !== 0) return timeDiff;
