@@ -99,9 +99,22 @@ function renderRiskBadge(triage) {
   return `<span class="risk-badge risk-${escapeHtml(flagClass)}" data-risk-flag="${escapeHtml(flagRaw)}">${escapeHtml(flagRaw)}</span>`;
 }
 
+function formatTimestamp(value) {
+  if (!value) return '';
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 function renderVisitBadge(patient) {
   const status = patient?.visit_status === 'visited' ? 'visited' : 'pending';
-  const visitedAt = patient?.visited_at ? `<br/><span class="meta-note">${escapeHtml(patient.visited_at)}</span>` : '';
+  const visitedAt = patient?.visited_at ? `<br/><span class="meta-note">${escapeHtml(formatTimestamp(patient.visited_at))}</span>` : '';
   return `<span class="visit-badge visit-${status}" data-visit-status="${status}">${status}</span>${visitedAt}`;
 }
 
@@ -220,7 +233,35 @@ export function renderAshaView({ session, patients = [] } = {}) {
           btn.disabled = false;
           return;
         }
-        window.location.reload();
+        const t = body.triage || {};
+        const flag = String(t.risk_flag || 'UNKNOWN').toUpperCase();
+        const badgeCls = 'risk-' + flag.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        const tags = Array.isArray(t.triggered_guidelines) && t.triggered_guidelines.length
+          ? t.triggered_guidelines.map((g) => '<li style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:2px 8px;font-size:0.82rem;">' + esc(g) + '</li>').join('')
+          : '<li style="font-size:0.82rem;color:#64748b;">None reported</li>';
+        outputRoot.innerHTML =
+          '<section class="triage-output triage-output--result" aria-live="polite" data-risk-flag="' + esc(flag) + '">' +
+            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
+              '<span class="risk-badge ' + badgeCls + '">' + esc(flag) + '</span>' +
+              '<span>Urgency: <strong>' + esc(t.urgency_score) + '/10</strong></span>' +
+              '<span class="meta-note">Saved to Postgres</span>' +
+            '</div>' +
+            '<h3 style="margin:8px 0 4px;">Clinical Explanation</h3><p style="margin:0 0 10px;">' + esc(t.explanation) + '</p>' +
+            '<h3 style="margin:8px 0 4px;">Recommended Action</h3><p style="margin:0 0 10px;">' + esc(t.recommended_action) + '</p>' +
+            '<h3 style="margin:8px 0 4px;">Triggered Guidelines</h3><ul style="list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;">' + tags + '</ul>' +
+          '</section>';
+        form.reset();
+        if (nameInput) nameInput.value = '';
+        const pageRes = await fetch('/asha');
+        if (pageRes.ok) {
+          const html = await pageRes.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const nextBody = doc.getElementById('asha-patients-body');
+          const nextHeading = doc.querySelector('section[aria-label="Assigned patients and visit tracking"] h2');
+          const curHeading = document.querySelector('section[aria-label="Assigned patients and visit tracking"] h2');
+          if (nextBody && tbody) tbody.innerHTML = nextBody.innerHTML;
+          if (nextHeading && curHeading) curHeading.textContent = nextHeading.textContent;
+        }
       } catch (err) {
         feedback.textContent = 'Error: ' + err.message;
         btn.disabled = false;
@@ -250,7 +291,35 @@ export function renderAshaView({ session, patients = [] } = {}) {
           outputRoot.innerHTML = '<section class="triage-output triage-output--error" role="alert"><h2>Triage Unavailable</h2><p>' + esc(body.error || 'Triage request failed.') + '</p></section>';
           return;
         }
-        window.location.reload();
+        const t = body.triage || {};
+        const flag = String(t.risk_flag || 'UNKNOWN').toUpperCase();
+        const badgeCls = 'risk-' + flag.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        const tags = Array.isArray(t.triggered_guidelines) && t.triggered_guidelines.length
+          ? t.triggered_guidelines.map((g) => '<li style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:2px 8px;font-size:0.82rem;">' + esc(g) + '</li>').join('')
+          : '<li style="font-size:0.82rem;color:#64748b;">None reported</li>';
+        outputRoot.innerHTML =
+          '<section class="triage-output triage-output--result" aria-live="polite" data-risk-flag="' + esc(flag) + '">' +
+            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
+              '<span class="risk-badge ' + badgeCls + '">' + esc(flag) + '</span>' +
+              '<span>Urgency: <strong>' + esc(t.urgency_score) + '/10</strong></span>' +
+              '<span class="meta-note">Saved to Postgres</span>' +
+            '</div>' +
+            '<h3 style="margin:8px 0 4px;">Clinical Explanation</h3><p style="margin:0 0 10px;">' + esc(t.explanation) + '</p>' +
+            '<h3 style="margin:8px 0 4px;">Recommended Action</h3><p style="margin:0 0 10px;">' + esc(t.recommended_action) + '</p>' +
+            '<h3 style="margin:8px 0 4px;">Triggered Guidelines</h3><ul style="list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;">' + tags + '</ul>' +
+          '</section>';
+        form.reset();
+        if (nameInput) nameInput.value = '';
+        const pageRes = await fetch('/asha');
+        if (pageRes.ok) {
+          const html = await pageRes.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const nextBody = doc.getElementById('asha-patients-body');
+          const nextHeading = doc.querySelector('section[aria-label="Assigned patients and visit tracking"] h2');
+          const curHeading = document.querySelector('section[aria-label="Assigned patients and visit tracking"] h2');
+          if (nextBody && tbody) tbody.innerHTML = nextBody.innerHTML;
+          if (nextHeading && curHeading) curHeading.textContent = nextHeading.textContent;
+        }
       } catch (err) {
         outputRoot.innerHTML = '<section class="triage-output triage-output--error" role="alert"><h2>Triage Unavailable</h2><p>' + esc(err.message) + '</p></section>';
       }
@@ -324,9 +393,15 @@ export function renderDistrictView({ session, aggregates = {}, patients = [] } =
   const byAsha = Array.isArray(aggregates.by_asha_worker) ? aggregates.by_asha_worker : [];
   const ranked = rankReferrals(patients);
 
-  const riskItems = Object.entries(byRisk).length === 0
+  const RISK_ORDER = ['CRITICAL', 'HIGH', 'MODERATE', 'MEDIUM', 'LOW'];
+  const riskEntries = Object.entries(byRisk).sort(([a], [b]) => {
+    const ia = RISK_ORDER.indexOf(String(a).toUpperCase());
+    const ib = RISK_ORDER.indexOf(String(b).toUpperCase());
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+  const riskItems = riskEntries.length === 0
     ? '<li class="meta-note">No records</li>'
-    : Object.entries(byRisk)
+    : riskEntries
       .map(([flag, count]) => `<li>${renderRiskBadge({ risk_flag: flag })} <strong>${escapeHtml(count)}</strong></li>`)
       .join('');
 
