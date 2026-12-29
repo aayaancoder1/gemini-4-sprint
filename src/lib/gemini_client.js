@@ -8,7 +8,7 @@
 
 import { VALID_RISK_FLAGS, buildThresholdContext, validateVitals } from "./risk_thresholds.js";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-2.5-flash-lite";
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 /**
