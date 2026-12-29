@@ -43,10 +43,23 @@ T4 (Helium-B): Referral priority queue/ranking view                             
 T5 (Hydrogen): Full verify pass — api key handling, input validation, no hardcoded
                triage logic, Cloud Run health check endpoint present
 T6 (Neon):     Cloud Run deploy config (Dockerfile/service.yaml) + live URL check
+
+### Phase 2 — Multi-role patient tracking system (T7–T10)
+T7 (Helium-A): Postgres schema + connection layer (patients, users, visits; local Docker
+               Postgres via docker-compose.yml; migrations + 5-6 sample patient seed;
+               reuses risk_thresholds.js and gemini_client.js untouched)           [no dep on T8]
+T8 (Helium-B): Simple role-based login (users-table dropdown + HMAC signed cookie;
+               explicit shortcut: comment, no OAuth/passwords)                     [no dep on T7]
+T9 (Helium-A): Three server-rendered role views (/asha, /doctor, /district) +
+               extend ReferralQueue ranking with risk-level filter                 <- depends on T7, T8
+T10 (Hydrogen): Full verify pass — existing verify.sh checks + no plaintext
+               passwords + route role-gating (/asha cannot view /district) +
+               DB persistence check after visit PATCH                              <- depends on T9
 ```
 
 T1 and T2 run in parallel (no shared files). T3 waits on T1, T4 waits on T2 — Neon only unblocks
 T3/T4 once the respective status file says `"phase": "verified"`, not merely `"done"`.
+Similarly, T7 and T8 run in parallel (no shared files); T9 waits on both T7 and T8; T10 runs after T9.
 
 ## Non-negotiables (from the sprint rules, restated so no agent "simplifies" them away)
 - No static mockup. Every Helium task must produce something that actually calls Gemini, not a
