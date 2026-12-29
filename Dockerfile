@@ -1,10 +1,13 @@
-# MatriRaksha Copilot — Cloud Run container (zero runtime npm dependencies)
+# MatriRaksha Copilot — production Node container
 FROM node:24-slim
 
 WORKDIR /app
 
-# Copy only runtime files
-COPY package.json ./
+# Install production dependencies (pg)
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+# Copy runtime files
 COPY src/ ./src/
 
 ENV NODE_ENV=production

@@ -13,7 +13,13 @@ export function createPool(connectionString = process.env.DATABASE_URL || DEFAUL
   if (!connectionString || typeof connectionString !== 'string') {
     throw new Error('DATABASE_URL must be a non-empty Postgres connection string.');
   }
-  return new Pool({ connectionString });
+  const needsSsl =
+    process.env.DATABASE_SSL === 'true' ||
+    /[?&]sslmode=(require|verify-ca|verify-full)/i.test(connectionString) ||
+    /\.render\.com\b/i.test(connectionString);
+  return new Pool(
+    needsSsl ? { connectionString, ssl: { rejectUnauthorized: false } } : { connectionString }
+  );
 }
 
 export function getPool() {
