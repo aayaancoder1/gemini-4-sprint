@@ -32,6 +32,7 @@ import {
 } from './views/roleViews.js';
 import { getPool } from './db/connection.js';
 import { createRepository } from './db/repository.js';
+import { DESIGN_SYSTEM_CSS, FONT_LINK_TAGS, ICONS } from './styles/designSystem.js';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const VALID_VISIT_STATUSES = Object.freeze(['pending', 'visited']);
@@ -53,6 +54,15 @@ function sendHtml(res, statusCode, html) {
     'Cache-Control': 'no-store',
   });
   res.end(html);
+}
+
+function sendCss(res, statusCode, css) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'text/css; charset=utf-8',
+    'Content-Length': Buffer.byteLength(css),
+    'Cache-Control': 'public, max-age=300',
+  });
+  res.end(css);
 }
 
 function sendRedirect(res, location, setCookieHeader = null) {
@@ -139,53 +149,78 @@ export function renderAppPage(referrals = []) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MatriRaksha Copilot</title>
-  <style>
-    :root { font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #16202a; background: #f4f7fa; }
-    body { margin: 0; padding: 24px; max-width: 1120px; margin-inline: auto; }
-    header.app-header { margin-bottom: 24px; }
-    header.app-header h1 { margin: 0 0 6px; font-size: 1.75rem; }
-    header.app-header p { margin: 0; color: #475569; }
-    main.grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
-    .card { background: #ffffff; border: 1px solid #dbe2ea; border-radius: 12px; padding: 20px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-    .vitals-form .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-    .vitals-form label { font-weight: 600; font-size: 0.92rem; }
-    .vitals-form input, .vitals-form textarea { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
-    .vitals-form button { padding: 10px 16px; border: 0; border-radius: 8px; background: #0f766e; color: #fff; font-weight: 600; cursor: pointer; }
-    .field-error { color: #b91c1c; font-size: 0.85rem; min-height: 1em; }
-    .triage-output { border-left: 4px solid #94a3b8; padding-left: 14px; }
-    .triage-output--error { border-color: #dc2626; }
-    .triage-header, .referral-header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
-    .risk-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 0.8rem; background: #e2e8f0; color: #0f172a; }
-    .risk-badge--low, .risk-low { background: #dcfce7; color: #166534; }
-    .risk-badge--moderate, .risk-moderate { background: #fef3c7; color: #92400e; }
-    .risk-badge--high, .risk-high { background: #fee2e2; color: #991b1b; }
-    .risk-badge--critical, .risk-critical { background: #7f1d1d; color: #fef2f2; }
-    .guideline-list, .referral-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-    .guideline-list { flex-direction: row; flex-wrap: wrap; }
-    .guideline-tag { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 8px; font-size: 0.82rem; }
-    .referral-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
-    .status-controls { display: flex; gap: 6px; margin-top: 8px; }
-    .status-btn { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 0.82rem; }
-    .status-btn.is-active { background: #0f766e; color: #fff; border-color: #0f766e; }
-    .queue-wrap { margin-top: 20px; }
-  </style>
+  ${FONT_LINK_TAGS}
+  <link rel="stylesheet" href="/assets/design-system.css" />
 </head>
 <body>
-  <header class="app-header">
-    <h1>MatriRaksha Copilot</h1>
-    <p>Live Gemini-powered maternal triage against WHO, ACOG, and IOM clinical thresholds. <a href="/login">Role Login</a></p>
-  </header>
-  <main class="grid">
-    <section class="card" aria-label="Patient vitals input">
-      ${formHtml}
+  <a class="skip-link" href="#main-content">Skip to triage desk</a>
+  <div class="public-shell">
+    <header class="public-nav">
+      <a href="/" class="brand-lockup" style="padding:0;">
+        <span class="brand-mark">${ICONS.brand}</span>
+        <span>
+          <span class="brand-name">MatriRaksha Copilot</span>
+          <span class="brand-sub">WHO / ACOG / IOM Maternal Triage</span>
+        </span>
+      </a>
+      <div class="row-actions">
+        <span class="live-pill"><span class="live-dot" aria-hidden="true"></span> Live Gemini Triage</span>
+        <a href="/login" class="btn btn-primary">${ICONS.user} Role Login</a>
+      </div>
+    </header>
+
+    <section class="public-hero" aria-label="Platform overview">
+      <div>
+        <h1>Maternal risk triage and district visit tracking</h1>
+        <p>Evaluate blood pressure, gestational weight, week of pregnancy, and WHO danger signs live via Gemini, then coordinate follow-ups across ASHA workers, doctors, and district health officers.</p>
+        <div class="hero-actions">
+          <a href="/login" class="btn btn-primary">Sign in to Role Workspace</a>
+          <a href="#quick-triage" class="btn">Run Quick Triage</a>
+        </div>
+      </div>
+      <div class="role-list" aria-label="Supported clinical roles">
+        <div class="role-item">
+          <span class="role-icon-box">${ICONS.user}</span>
+          <div><strong>ASHA Field Desk (/asha)</strong><span>Scoped patient roster, live triage registration, and persisted home-visit toggles.</span></div>
+        </div>
+        <div class="role-item">
+          <span class="role-icon-box">${ICONS.stethoscope}</span>
+          <div><strong>Doctor Escalation Queue (/doctor)</strong><span>Elevated-risk cases ranked by urgency score across all ASHAs.</span></div>
+        </div>
+        <div class="role-item">
+          <span class="role-icon-box">${ICONS.building}</span>
+          <div><strong>District Overview (/district)</strong><span>Real-time risk distribution, ASHA workload balance, and full patient ledger.</span></div>
+        </div>
+      </div>
     </section>
-    <section id="triage-output-root" class="card" aria-label="Triage assessment output">
-      ${outputHtml}
-    </section>
-  </main>
-  <section id="referral-queue-root" class="card queue-wrap">
-    ${queueHtml}
-  </section>
+
+    <main id="main-content">
+      <section id="quick-triage" class="triage-grid" aria-label="Quick maternal triage desk">
+        <div class="panel" style="margin-bottom:0;">
+          <div class="panel-head">
+            <div>
+              <h2>Quick Maternal Vitals Triage</h2>
+              <p class="panel-note">No hardcoded responses — every assessment calls Gemini live.</p>
+            </div>
+          </div>
+          <div class="preset-row" aria-label="Sample clinical vitals">
+            <span class="preset-label">Sample vitals:</span>
+            <button type="button" class="btn btn-sm" data-preset='{"bp":"116/74","weight":"62","gestational":"24","symptom":"none"}'>Routine</button>
+            <button type="button" class="btn btn-sm" data-preset='{"bp":"138/88","weight":"76","gestational":"30","symptom":"mild ankle swelling"}'>Moderate HTN</button>
+            <button type="button" class="btn btn-sm" data-preset='{"bp":"164/106","weight":"79","gestational":"35","symptom":"severe headache, blurred vision"}'>Severe HTN</button>
+          </div>
+          ${formHtml}
+        </div>
+        <div id="triage-output-root" class="panel" aria-label="Triage assessment output" style="margin-bottom:0;">
+          ${outputHtml}
+        </div>
+      </section>
+
+      <section id="referral-queue-root" class="panel" aria-label="Session referral queue">
+        ${queueHtml}
+      </section>
+    </main>
+  </div>
   <script>
     (() => {
       const form = document.getElementById('vitals-form');
@@ -198,6 +233,18 @@ export function renderAppPage(referrals = []) {
         .replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;')
         .replaceAll("'", '&#39;');
+
+      document.addEventListener('click', (event) => {
+        const presetBtn = event.target.closest('button[data-preset]');
+        if (!presetBtn || !form) return;
+        try {
+          const p = JSON.parse(presetBtn.getAttribute('data-preset') || '{}');
+          for (const key of ['bp', 'weight', 'gestational', 'symptom']) {
+            const el = form.querySelector('[name="' + key + '"]');
+            if (el && p[key] !== undefined) el.value = p[key];
+          }
+        } catch {}
+      });
 
       const clearErrors = () => {
         for (const el of form.querySelectorAll('[data-error-for]')) el.textContent = '';
@@ -223,7 +270,7 @@ export function renderAppPage(referrals = []) {
           '<section class="triage-output triage-output--result" aria-live="polite" data-risk-flag="' + esc(flag) + '">' +
             '<header class="triage-header">' +
               '<span class="risk-badge ' + badgeCls + '">' + esc(flag) + '</span>' +
-              '<span>Urgency: <strong>' + esc(triage.urgency_score) + '/10</strong></span>' +
+              '<span class="tabular">Urgency: <strong>' + esc(triage.urgency_score) + '/10</strong></span>' +
             '</header>' +
             '<h3>Clinical Explanation</h3><p>' + esc(triage.explanation) + '</p>' +
             '<h3>Recommended Action</h3><p>' + esc(triage.recommended_action) + '</p>' +
@@ -233,7 +280,7 @@ export function renderAppPage(referrals = []) {
 
       const renderQueue = (referrals) => {
         if (!Array.isArray(referrals) || referrals.length === 0) {
-          queueRoot.innerHTML = '<section id="referral-queue" class="referral-queue"><h2>Referral Priority Queue</h2><p role="status">No referrals in the queue yet. Submit patient vitals to triage and rank referrals.</p></section>';
+          queueRoot.innerHTML = '<section id="referral-queue" class="referral-queue"><div class="panel-head"><h2>Referral Priority Queue</h2></div><p class="empty-state" role="status">No referrals in the queue yet. Submit patient vitals above to triage and rank referrals.</p></section>';
           return;
         }
         const items = referrals.map((entry, idx) => {
@@ -246,17 +293,17 @@ export function renderAppPage(referrals = []) {
           const sym = Array.isArray(entry.vitals?.symptoms) ? entry.vitals.symptoms.join(', ') : (entry.vitals?.symptom || 'none reported');
           return '<li class="referral-item">' +
             '<div class="referral-header">' +
-              '<strong>#' + (idx + 1) + '</strong>' +
+              '<strong class="tabular">#' + (idx + 1) + '</strong>' +
               '<span class="risk-badge risk-' + flagCls + '">' + esc(flag) + '</span>' +
-              '<span>Urgency: ' + esc(entry.triage?.urgency_score ?? '—') + '/10</span>' +
-              '<span>BP: ' + esc(entry.vitals?.bp ?? '—') + ' | ' + esc(entry.vitals?.weight_kg ?? entry.vitals?.weight ?? '—') + ' kg | Wk ' + esc(entry.vitals?.gestational_week ?? entry.vitals?.gestational ?? '—') + ' | ' + esc(sym || 'none') + '</span>' +
+              '<span class="tabular">Urgency: <strong>' + esc(entry.triage?.urgency_score ?? '—') + '/10</strong></span>' +
+              '<span class="meta-note tabular">BP ' + esc(entry.vitals?.bp ?? '—') + ' &middot; ' + esc(entry.vitals?.weight_kg ?? entry.vitals?.weight ?? '—') + ' kg &middot; Wk ' + esc(entry.vitals?.gestational_week ?? entry.vitals?.gestational ?? '—') + ' &middot; ' + esc(sym || 'none') + '</span>' +
             '</div>' +
-            '<p>' + esc(entry.triage?.explanation ?? '') + '</p>' +
-            '<p><strong>Action:</strong> ' + esc(entry.triage?.recommended_action ?? '') + '</p>' +
+            '<p style="margin:0 0 6px;">' + esc(entry.triage?.explanation ?? '') + '</p>' +
+            '<p style="margin:0 0 8px;"><strong>Action:</strong> ' + esc(entry.triage?.recommended_action ?? '') + '</p>' +
             '<div class="status-controls">' + buttons + '</div>' +
           '</li>';
         }).join('');
-        queueRoot.innerHTML = '<section id="referral-queue" class="referral-queue"><h2>Referral Priority Queue</h2><ul class="referral-list">' + items + '</ul></section>';
+        queueRoot.innerHTML = '<section id="referral-queue" class="referral-queue"><div class="panel-head"><h2>Referral Priority Queue (' + referrals.length + ')</h2></div><ul class="referral-list">' + items + '</ul></section>';
       };
 
       const loadQueue = async () => {
@@ -271,7 +318,15 @@ export function renderAppPage(referrals = []) {
         event.preventDefault();
         clearErrors();
         const data = new FormData(form);
-        outputRoot.innerHTML = '<section class="triage-output" aria-busy="true"><p role="status">Evaluating vitals against WHO/ACOG/IOM thresholds via Gemini...</p></section>';
+        outputRoot.innerHTML =
+          '<section class="triage-output" aria-busy="true">' +
+            '<p class="meta-note" role="status" style="margin-bottom:10px;">Evaluating vitals against WHO/ACOG/IOM thresholds via Gemini...</p>' +
+            '<div class="skeleton-stack" aria-hidden="true">' +
+              '<div class="skeleton-line w-40"></div>' +
+              '<div class="skeleton-line w-90"></div>' +
+              '<div class="skeleton-line w-75"></div>' +
+            '</div>' +
+          '</section>';
         try {
           const res = await fetch('/api/triage', {
             method: 'POST',
@@ -338,6 +393,10 @@ export function createAppServer({
     const pathname = url.pathname;
 
     try {
+      if (method === 'GET' && pathname === '/assets/design-system.css') {
+        return sendCss(res, 200, DESIGN_SYSTEM_CSS);
+      }
+
       if (method === 'GET' && (pathname === '/health' || pathname === '/healthz')) {
         return sendJson(res, 200, {
           status: 'ok',
